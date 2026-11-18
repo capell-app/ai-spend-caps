@@ -1,0 +1,141 @@
+{
+    "manifest-version": 3,
+    "name": "capell-app/ai-spend-caps",
+    "slug": "ai-spend-caps",
+    "displayName": "AI Spend Caps",
+    "kind": "package",
+    "capellApiVersion": "^1.0",
+    "version": "1.x-dev",
+    "description": "A monthly AI budget and a daily limit for each person, with a warning email and an AI usage page.",
+    "product": {
+        "group": "Capell AI",
+        "tier": "free",
+        "bundle": "ai"
+    },
+    "namespace": "Capell\\AiSpendCaps",
+    "surfaces": ["admin"],
+    "dependencies": {
+        "requires": [
+            "capell-app/admin",
+            "capell-app/ai-orchestrator",
+            "capell-app/core"
+        ],
+        "supports": [],
+        "conflicts": []
+    },
+    "providers": {
+        "metadata": [],
+        "install": [],
+        "runtime": [
+            "Capell\\AiSpendCaps\\Providers\\AiSpendCapsServiceProvider"
+        ],
+        "admin": [],
+        "frontend": []
+    },
+    "contributes": [
+        {
+            "type": "admin-page",
+            "class": "Capell\\AiSpendCaps\\Manifest\\AiSpendCapsAdminPageContribution",
+            "pageClass": "Capell\\AiSpendCaps\\Filament\\Pages\\AiUsagePage",
+            "labelKey": "capell-ai-spend-caps::package.usage_title"
+        }
+    ],
+    "contributionTraceability": {
+        "deferredContributions": [],
+        "contributions": [
+            {
+                "type": "setting",
+                "key": "settings-class:ai-spend-caps",
+                "providerBucket": "runtime"
+            },
+            {
+                "type": "setting",
+                "key": "settings-schema:ai-spend-caps:SpendCapSettingsSchema",
+                "providerBucket": "runtime"
+            }
+        ]
+    },
+    "database": {
+        "migrations": true,
+        "settings": true,
+        "requiredTables": ["ai_generation_histories"]
+    },
+    "commands": {
+        "install": null,
+        "setup": null,
+        "demo": null,
+        "doctor": null
+    },
+    "actions": {},
+    "settings": ["Capell\\AiSpendCaps\\Settings\\SpendCapSettings"],
+    "permissions": ["View:AiUsagePage"],
+    "capabilities": [],
+    "security": {
+        "riskTier": "standard",
+        "publicSurface": {
+            "routeNames": [],
+            "auth": "none",
+            "csrfExemptRoutes": [],
+            "signedRoutes": [],
+            "tokenizedRoutes": [],
+            "webhookRoutes": [],
+            "throttledRoutes": []
+        },
+        "sensitiveData": {
+            "encryptedFields": [],
+            "hashedTokenFields": [],
+            "redactedOutputClasses": [],
+            "plaintextJustifications": []
+        },
+        "publicOutput": {
+            "cacheSafe": true,
+            "forbidAuthoringSurface": true,
+            "forbidSecrets": true,
+            "forbidPublicBladeQueries": true
+        },
+        "externalHttpClients": {
+            "requiresTimeouts": false,
+            "requiresSecretRedaction": false,
+            "clients": []
+        },
+        "adminSurface": {
+            "authorization": "permissions",
+            "permissions": ["View:AiUsagePage"]
+        }
+    },
+    "performance": {
+        "frontendRenderBudgetMs": 0,
+        "adminQueryBudget": 40,
+        "cacheTags": [],
+        "cacheSafety": {
+            "cacheable": false,
+            "variesBy": [],
+            "sensitiveOutput": false,
+            "invalidationSources": [],
+            "queueInvalidation": false
+        }
+    },
+    "healthChecks": [
+        {
+            "key": "ai-spend-caps.package-health",
+            "label": "AI Spend Caps guardrails are registered with AI Orchestrator and the AI usage history table exists.",
+            "class": "Capell\\AiSpendCaps\\Health\\AiSpendCapsHealthCheck",
+            "severity": "important",
+            "surface": "admin"
+        }
+    ],
+    "commercial": {
+        "proposedLicense": "free",
+        "requestedCertification": "first-party",
+        "supportPolicy": "standard",
+        "privateDocsRequested": false
+    },
+    "marketplace": {
+        "summary": "Know roughly what your team's AI use costs, and have requests stop at limits you set.",
+        "description": "For sites that use AI features and want to control what they cost. Set one monthly budget covering every site and a daily limit for each person, and requests stop once either is used up. At the share of the budget you choose, the person you name gets one email for that month. An AI usage page in the admin splits spending by task, person and site, using estimates from a price list your developer keeps up to date, so the figures will not match an invoice exactly. You can turn the hard stop off and keep only the warning and the page. It needs AI Orchestrator.",
+        "problem": "I want my team to use AI features without someone running up a cost I only see afterwards.",
+        "outcome": "Requests stop at your budget or daily limit, the person you name gets a budget warning email, and a usage page shows where the money went.",
+        "screenshots": [],
+        "categories": ["ai"]
+    }
+}

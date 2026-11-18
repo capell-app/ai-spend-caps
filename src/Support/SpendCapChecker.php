@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Capell\AiSpendCaps\Support;
+
+use Capell\AiSpendCaps\Actions\BuildSpendReportAction;
+use Capell\AiSpendCaps\Actions\SendSpendWarningAction;
+use Capell\AiSpendCaps\Settings\SpendCapSettings;
+use Carbon\CarbonImmutable;
+
+/**
+ * Works out whether a request would go ahead, reading the settings fresh each time so long-running
+ * queue workers and Octane pick up a changed budget without a restart.
+ */
+final class SpendCapChecker
+{
+    /**
+     * Returns the translated reason a request is refused, or null when it may go ahead.
+     */
+    public function denial(int|string|null $userId): ?string
+    {
+        $settings = resolve(SpendCapSettings::class);
+        $now = CarbonImmutable::now();
+        $month = BuildSpendReportAction::run($now->startOfMonth(), $now->startOfMonth()->addMonth())->total;
+
+        SendSpendWarningAction::run($settings, $month);
+
+        if (! $settings->hard_stop) {
+            return null;
+        }
+
+        if ($settings->monthly_budget > 0 && $month >= $settings->monthly_budget) {
+            return (string) __('capell-ai-spend-caps::package.denied_monthly_budget');
+        }
+
+        if ($settings->per_user_daily_limit > 0 && $userId !== null) {
+            $day = BuildSpendReportAction::run($now->startOfDay(), $now->startOfDay()->addDay(), $userId)->total;
+
+            if ($day >= $settings->per_user_daily_limit) {
+                return (string) __('capell-ai-spend-caps::package.denied_daily_limit');
+            }
+        }
+
+        return null;
+    }
+}

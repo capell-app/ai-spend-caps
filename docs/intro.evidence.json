@@ -1,0 +1,56 @@
+[
+    {
+        "claim": "Here you set one monthly budget that covers every site and a daily limit for each person. Once either one is used up, Capell stops further AI requests.",
+        "evidence": [
+            "src/Settings/SpendCapSettings.php",
+            "src/Guardrails/SpendCapPolicyGuardrail.php",
+            "src/Guardrails/SpendCapProviderCallGuard.php",
+            "tests/Feature/SpendCapPolicyGuardrailTest.php",
+            "resources/lang/en/package.php"
+        ]
+    },
+    {
+        "claim": "AI Spend Caps works on top of AI Orchestrator, which runs the requests.",
+        "evidence": ["composer.json"]
+    },
+    {
+        "claim": "When spending reaches the share of the budget you choose, the person you name gets one email for that month.",
+        "evidence": [
+            "src/Actions/SendSpendWarningAction.php",
+            "src/Settings/SpendCapSettings.php",
+            "resources/lang/en/package.php"
+        ]
+    },
+    {
+        "claim": "An editor who hits a limit sees a short message saying which one it was, so they know whether to wait or ask an administrator to raise it.",
+        "evidence": [
+            "resources/lang/en/package.php",
+            "src/Guardrails/SpendCapPolicyGuardrail.php"
+        ]
+    },
+    {
+        "claim": "An AI usage page in the admin shows where the money went, split by AI task, by person and by site.",
+        "evidence": [
+            "src/Actions/BuildSpendReportAction.php",
+            "src/Filament/Pages/AiUsagePage.php",
+            "src/Data/SpendReportData.php",
+            "resources/views/filament/pages/usage.blade.php"
+        ]
+    },
+    {
+        "claim": "The figures are estimates, worked out from how much text each request used and a price list your developer keeps up to date.",
+        "evidence": [
+            "src/Support/ModelPrices.php",
+            "config/capell-ai-spend-caps.php",
+            "src/Actions/BuildSpendReportAction.php"
+        ]
+    },
+    {
+        "claim": "If you'd rather watch than block, turn the hard stop off and keep the warning and the usage page.",
+        "evidence": [
+            "src/Settings/SpendCapSettings.php",
+            "src/Filament/Settings/SpendCapSettingsSchema.php",
+            "resources/lang/en/package.php"
+        ]
+    }
+]

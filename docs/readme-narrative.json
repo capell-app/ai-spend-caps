@@ -1,0 +1,12 @@
+{
+    "whyItMatters": {
+        "developers": {
+            "text": "The package registers one policy guardrail with AI Orchestrator, so every capability run is checked against the limits without changes to the packages that call AI.",
+            "evidence": [
+                "src/Providers/AiSpendCapsServiceProvider.php",
+                "src/Guardrails/SpendCapPolicyGuardrail.php",
+                "tests/Feature/SpendCapPolicyGuardrailTest.php"
+            ]
+        }
+    }
+}
