@@ -28,5 +28,10 @@ return [
     'usage_by_capability' => 'By AI action',
     'usage_by_user' => 'By user',
     'usage_by_site' => 'By site',
+    'usage_label_system' => 'System (no signed-in user)',
+    'usage_label_no_site' => 'Not tied to a site',
+    'usage_label_unnamed_user' => 'User :id',
+    'usage_label_deleted_user' => 'Deleted user (:id)',
+    'usage_label_deleted_site' => 'Deleted site (:id)',
     'usage_empty' => 'Nothing recorded this month.',
 ];

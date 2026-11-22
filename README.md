@@ -8,14 +8,14 @@ When spending reaches the share of the budget you choose, the person you name ge
 
 An AI usage page in the admin shows where the money went, split by AI task, by person and by site. The figures are estimates, worked out from how much text each request used and a price list your developer keeps up to date. They won't match an invoice to the penny. If you'd rather watch than block, turn the hard stop off and keep the warning and the usage page.
 
-- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/extensions/ai-spend-caps).
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/ai-spend-caps).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
-- **Install:** `composer require capell-app/ai-spend-caps`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
+- **Install:** `composer require capell-app/ai-spend-caps:@beta`.
 
 ## Quick Start
 
-1. Install the package: `composer require capell-app/ai-spend-caps`.
+1. Install the package: `composer require capell-app/ai-spend-caps:@beta`.
 2. Open the package admin page or resource and verify AI Spend Caps is available.
 
 ## For Developers
@@ -29,7 +29,7 @@ The package registers one policy guardrail with AI Orchestrator, so every capabi
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
 - Run migrations before opening package resources or public routes.
 
 ## Screens And Workflow

@@ -7,6 +7,7 @@ namespace Capell\AiSpendCaps\Filament\Pages;
 use BackedEnum;
 use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\AiSpendCaps\Actions\BuildSpendReportAction;
+use Capell\AiSpendCaps\Actions\ResolveSpendReportLabelsAction;
 use Capell\AiSpendCaps\Data\SpendReportData;
 use Capell\AiSpendCaps\Settings\SpendCapSettings;
 use Carbon\CarbonImmutable;
@@ -72,6 +73,29 @@ final class AiUsagePage extends Page
         $start = CarbonImmutable::now()->startOfMonth();
 
         return BuildSpendReportAction::run($start, $start->addMonth());
+    }
+
+    /**
+     * The usage tables, each as a list of label and amount so two people with the same name stay separate rows.
+     *
+     * @return array<string, list<array{label: string, amount: float}>>
+     */
+    public function tables(): array
+    {
+        $report = $this->report();
+        $users = ResolveSpendReportLabelsAction::run($report->byUser, ResolveSpendReportLabelsAction::USERS);
+        $sites = ResolveSpendReportLabelsAction::run($report->bySite, ResolveSpendReportLabelsAction::SITES);
+        $rows = static fn (array $spend, array $labels): array => array_map(
+            static fn (string|int $key, float $amount): array => ['label' => $labels[(string) $key] ?? (string) $key, 'amount' => $amount],
+            array_keys($spend),
+            array_values($spend),
+        );
+
+        return [
+            'usage_by_capability' => $rows($report->byCapability, []),
+            'usage_by_user' => $rows($report->byUser, $users),
+            'usage_by_site' => $rows($report->bySite, $sites),
+        ];
     }
 
     public function budget(): float

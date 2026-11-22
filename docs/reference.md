@@ -49,6 +49,7 @@ AI Spend Caps is an **Available** Capell package in the **Capell AI** product gr
 ### Actions
 
 - `BuildSpendReportAction`
+- `ResolveSpendReportLabelsAction`
 - `SendSpendWarningAction`
 
 ### Data objects

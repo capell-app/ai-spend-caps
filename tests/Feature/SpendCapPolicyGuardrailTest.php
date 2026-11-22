@@ -18,6 +18,8 @@ use Capell\AiSpendCaps\Notifications\AiSpendWarningNotification;
 use Capell\AiSpendCaps\Settings\SpendCapSettings;
 use Capell\AiSpendCaps\Support\ModelPrices;
 use Capell\AiSpendCaps\Support\SpendCapChecker;
+use Capell\Core\Models\Site;
+use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Auth\GenericUser as ProviderUser;
@@ -245,4 +247,21 @@ it('shows the usage page only to people allowed to view it', function (): void {
 
     $this->actingAs($allowed);
     expect(AiUsagePage::canAccess())->toBeTrue();
+});
+
+it('shows names, not raw ids, on the usage page tables', function (): void {
+    $user = User::factory()->create(['name' => 'Alex Editor']);
+    $site = Site::factory()->create(['name' => 'Harbour Café']);
+    recordSpend(1.0, userId: (int) $user->getKey(), siteId: (int) $site->getKey());
+    recordSpend(1.0, userId: null, siteId: null);
+    recordSpend(1.0, userId: 99999, siteId: null);
+
+    $tables = (new AiUsagePage)->tables();
+    $users = array_column($tables['usage_by_user'], 'label');
+    $sites = array_column($tables['usage_by_site'], 'label');
+
+    expect($users)->toContain('Alex Editor', __('capell-ai-spend-caps::package.usage_label_system'), __('capell-ai-spend-caps::package.usage_label_deleted_user', ['id' => 99999]))
+        ->and($sites)->toContain('Harbour Café', __('capell-ai-spend-caps::package.usage_label_no_site'))
+        ->and($users)->not->toContain((string) $user->getKey())
+        ->and($sites)->not->toContain((string) $site->getKey(), 'none');
 });

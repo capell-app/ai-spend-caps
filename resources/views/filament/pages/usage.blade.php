@@ -19,11 +19,7 @@
         </p>
     </x-filament::section>
 
-    @foreach ([
-        'usage_by_capability' => $report->byCapability,
-        'usage_by_user' => $report->byUser,
-        'usage_by_site' => $report->bySite,
-    ] as $headingKey => $rows)
+    @foreach ($this->tables() as $headingKey => $rows)
         <x-filament::section
             :heading="__('capell-ai-spend-caps::package.' . $headingKey)"
         >
@@ -31,11 +27,11 @@
                 class="w-full divide-y divide-gray-200 text-sm dark:divide-white/10"
             >
                 <tbody class="divide-y divide-gray-100 dark:divide-white/10">
-                    @forelse ($rows as $label => $amount)
+                    @forelse ($rows as $row)
                         <tr>
-                            <td class="px-3 py-2">{{ $label }}</td>
+                            <td class="px-3 py-2">{{ $row['label'] }}</td>
                             <td class="px-3 py-2 text-right tabular-nums">
-                                {{ number_format($amount, 2) }} {{ $this->currency() }}
+                                {{ number_format($row['amount'], 2) }} {{ $this->currency() }}
                             </td>
                         </tr>
                     @empty
