@@ -34,13 +34,9 @@ The package registers one policy guardrail with AI Orchestrator, so every capabi
 
 ## Screens And Workflow
 
-Docs gap: add `docs/screenshots.json` before promoting this package with visual workflow claims.
+![AI usage page with the month so far](docs/screenshots/ai-spend-caps-usage.png)
 
-- Admin index screen if the package has a Filament resource.
-- Create/edit screen if editors create records.
-- Settings/configuration screen when settings exist.
-- Frontend output when the package renders public pages.
-- Package detail or install intent screen when marketplace-owned.
+- AI usage page with the month so far (admin).
 
 ## Install Impact
 

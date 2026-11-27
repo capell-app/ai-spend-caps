@@ -6,6 +6,7 @@
     "kind": "package",
     "capellApiVersion": "^1.0",
     "version": "1.x-dev",
+    "launchStatus": "hidden",
     "description": "A monthly AI budget and a daily limit for each person, with a warning email and an AI usage page.",
     "product": {
         "group": "Capell AI",

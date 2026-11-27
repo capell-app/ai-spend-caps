@@ -1,0 +1,42 @@
+{
+    "package": "ai-spend-caps",
+    "composerName": "capell-app/ai-spend-caps",
+    "generatedFor": "shared-capell-screenshot-runner",
+    "provenancePolicy": "runner-only-v1",
+    "requiresInstalledPackage": true,
+    "outputDirectory": "packages/ai-spend-caps/docs/screenshots",
+    "entries": [
+        {
+            "id": "ai-spend-caps-usage",
+            "title": "AI usage page with the month so far.",
+            "package": "ai-spend-caps",
+            "surface": "admin",
+            "targetType": "admin-surface",
+            "target": "AiUsagePage",
+            "required": false,
+            "notes": "The real AI usage page. Usage rows are written to the AI Orchestrator history table by a disposable fixture, and the page prices them with its own price list. People are synthetic example.test accounts.",
+            "useCase": "A site owner checks what AI use has cost so far this month, and who and what is behind it.",
+            "screenshotPath": "packages/ai-spend-caps/docs/screenshots/ai-spend-caps-usage.png",
+            "scenario": "admin-index",
+            "url": "/screenshot-fixtures/ai-spend-caps/usage",
+            "waitFor": ".fi-section:has-text(\"By AI action\")",
+            "fullPage": true,
+            "maxHeight": 1090,
+            "evidenceKind": "installed-app-filament-capture",
+            "fixtureKind": "installed-app-disposable-seed",
+            "user": "admin",
+            "colorSchemes": ["light"],
+            "requiresPackages": [
+                "capell-app/ai-spend-caps",
+                "capell-app/ai-orchestrator"
+            ]
+        }
+    ],
+    "notCaptured": [
+        {
+            "id": "ai-spend-caps-settings",
+            "surface": "admin",
+            "reason": "The settings form opens from the Extensions screen only once the package registers a management surface. Not captured until then."
+        }
+    ]
+}
