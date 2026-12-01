@@ -8,7 +8,7 @@ When spending reaches the share of the budget you choose, the person you name ge
 
 An AI usage page in the admin shows where the money went, split by AI task, by person and by site. The figures are estimates, worked out from how much text each request used and a price list your developer keeps up to date. They won't match an invoice to the penny. If you'd rather watch than block, turn the hard stop off and keep the warning and the usage page.
 
-- **Price and availability:** Not yet listed on the Capell Marketplace; price and availability are published with the listing.
+- **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/ai-spend-caps).
 - **Licence:** Published under MIT in `composer.json`.
 - **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
 - **Install:** `composer require capell-app/ai-spend-caps:@beta`.
@@ -36,7 +36,10 @@ The package registers one policy guardrail with AI Orchestrator, so every capabi
 
 ![AI usage page with the month so far](docs/screenshots/ai-spend-caps-usage.png)
 
+![AI spending limits opened from the Extensions screen](docs/screenshots/ai-spend-caps-settings.png)
+
 - AI usage page with the month so far (admin).
+- AI spending limits opened from the Extensions screen (admin).
 
 ## Install Impact
 

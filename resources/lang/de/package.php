@@ -8,6 +8,7 @@ return [
     'warning_subject' => 'Die KI-Ausgaben haben :percent% des Monatsbudgets erreicht',
     'warning_body' => 'Die geschätzten KI-Ausgaben in diesem Monat betragen :spend :currency des Budgets von :budget :currency (Warnstufe :percent%).',
     'warning_next_step' => 'Öffnen Sie im Admin-Bereich die KI-Nutzung, um zu sehen, was das Budget verbraucht, oder ändern Sie die Limits in den Einstellungen für KI-Ausgabenlimits.',
+    'settings_surface' => 'KI-Ausgabenlimits',
     'settings_monthly_budget' => 'Monatsbudget',
     'settings_monthly_budget_info' => 'Der Höchstbetrag, der in einem Kalendermonat für KI ausgegeben werden darf, in der konfigurierten Währung. Verwenden Sie 0 für kein Limit. Die Ausgaben werden anhand der Token und der Preisliste in der Paketkonfiguration geschätzt.',
     'settings_per_user_daily_limit' => 'Tageslimit pro Person',

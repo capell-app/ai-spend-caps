@@ -30,13 +30,31 @@
                 "capell-app/ai-spend-caps",
                 "capell-app/ai-orchestrator"
             ]
-        }
-    ],
-    "notCaptured": [
+        },
         {
             "id": "ai-spend-caps-settings",
+            "title": "AI spending limits opened from the Extensions screen.",
+            "package": "ai-spend-caps",
             "surface": "admin",
-            "reason": "The settings form opens from the Extensions screen only once the package registers a management surface. Not captured until then."
+            "targetType": "admin-surface",
+            "target": "SpendCapSettingsSchema",
+            "required": false,
+            "notes": "The real settings form, opened from the Extensions screen through the package's management surface. The same disposable fixture as the usage page sets a monthly budget, a daily limit per person, the hard stop and the warning email.",
+            "useCase": "A site owner sets the monthly AI budget, a daily limit per person and who is warned before the budget runs out.",
+            "screenshotPath": "packages/ai-spend-caps/docs/screenshots/ai-spend-caps-settings.png",
+            "scenario": "admin-form",
+            "url": "/screenshot-fixtures/ai-spend-caps/settings",
+            "waitFor": "[role=\"dialog\"].fi-modal-open input[id$=\".monthly_budget\"]",
+            "fullPage": false,
+            "evidenceKind": "installed-app-filament-capture",
+            "fixtureKind": "installed-app-disposable-seed",
+            "user": "admin",
+            "colorSchemes": ["light"],
+            "requiresPackages": [
+                "capell-app/ai-spend-caps",
+                "capell-app/ai-orchestrator"
+            ]
         }
-    ]
+    ],
+    "notCaptured": []
 }

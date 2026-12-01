@@ -2,12 +2,20 @@
 
 declare(strict_types=1);
 
+use Capell\AiCreator\Actions\BuildManagedWebsiteGenerationRequestAction;
+use Capell\AiCreator\Actions\GenerateManagedWebsiteDraftAction;
+use Capell\AiCreator\Data\ManagedWebsiteGenerationResultData;
 use Capell\AIOrchestrator\Actions\RunAIOrchestratorCapabilityAction;
+use Capell\AIOrchestrator\Data\Ai\ProviderCallAllowanceData;
+use Capell\AIOrchestrator\Data\Ai\ProviderCallAuthorizationData;
 use Capell\AIOrchestrator\Data\AIOrchestratorCapabilityData;
 use Capell\AIOrchestrator\Data\AIOrchestratorRunData;
 use Capell\AIOrchestrator\Enums\AIOrchestratorApprovalLevel;
 use Capell\AIOrchestrator\Exceptions\AIOrchestratorPolicyGuardrailException;
 use Capell\AIOrchestrator\Models\AIGenerationHistory;
+use Capell\AIOrchestrator\Support\Ai\AIGenerationCache;
+use Capell\AIOrchestrator\Support\Ai\AiResponse;
+use Capell\AIOrchestrator\Support\Ai\PrismProvider;
 use Capell\AIOrchestrator\Support\AIOrchestratorPolicyGuardrailRegistry;
 use Capell\AiSpendCaps\Actions\BuildSpendReportAction;
 use Capell\AiSpendCaps\Events\AiSpendWarningReached;
@@ -19,13 +27,21 @@ use Capell\AiSpendCaps\Settings\SpendCapSettings;
 use Capell\AiSpendCaps\Support\ModelPrices;
 use Capell\AiSpendCaps\Support\SpendCapChecker;
 use Capell\Core\Models\Site;
+use Capell\SeoSuite\Actions\GenerateAiImageAction;
+use Capell\SeoSuite\DataObjects\AiImageData;
 use Capell\Tests\Fixtures\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Auth\GenericUser;
 use Illuminate\Auth\GenericUser as ProviderUser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Prism\Prism\Enums\FinishReason;
+use Prism\Prism\Facades\Prism;
+use Prism\Prism\Images\Response as ImageResponse;
+use Prism\Prism\Text\Response;
+use Prism\Prism\ValueObjects\GeneratedImage;
+use Prism\Prism\ValueObjects\Meta;
+use Prism\Prism\ValueObjects\Usage;
 
 /** @param array<string, mixed> $overrides */
 function spendCapSettings(array $overrides = []): SpendCapSettings
@@ -73,7 +89,7 @@ function recordSpend(float $cost, ?int $userId = 1, string $action = 'SuggestPag
 function spendCapRun(?int $userId = 1): array
 {
     return [
-        new AIOrchestratorRunData('ai-authoring', 'suggest-title', '', [], $userId === null ? null : new GenericUser(['id' => $userId])),
+        new AIOrchestratorRunData('ai-authoring', 'suggest-title', '', [], $userId === null ? null : new ProviderUser(['id' => $userId])),
         new AIOrchestratorCapabilityData('suggest-title', 'Suggest title', 'x', stdClass::class, AIOrchestratorApprovalLevel::Draft),
     ];
 }
@@ -186,7 +202,7 @@ it('is registered with the orchestrator and stops a real capability run past the
     [$run] = spendCapRun(userId: null);
     $run->internal = true;
 
-    expect(fn () => RunAIOrchestratorCapabilityAction::run($run))
+    expect(fn (): mixed => RunAIOrchestratorCapabilityAction::run($run))
         ->toThrow(AIOrchestratorPolicyGuardrailException::class, __('capell-ai-spend-caps::package.denied_monthly_budget'));
 });
 
@@ -197,7 +213,7 @@ it('refuses a direct provider call past the budget and is registered with the or
     $guards = resolve(AIOrchestratorPolicyGuardrailRegistry::class)->providerCallGuards();
 
     expect($guards)->toHaveKey('spend-caps')
-        ->and((new SpendCapProviderCallGuard(new SpendCapChecker))->denialFor('gpt-4o', 1))
+        ->and(new SpendCapProviderCallGuard(new SpendCapChecker)->denialFor('gpt-4o', 1)?->message())
         ->toBe(__('capell-ai-spend-caps::package.denied_monthly_budget'));
 });
 
@@ -253,8 +269,8 @@ it('shows names, not raw ids, on the usage page tables', function (): void {
     $user = User::factory()->create(['name' => 'Alex Editor']);
     $site = Site::factory()->create(['name' => 'Harbour Café']);
     recordSpend(1.0, userId: (int) $user->getKey(), siteId: (int) $site->getKey());
-    recordSpend(1.0, userId: null, siteId: null);
-    recordSpend(1.0, userId: 99999, siteId: null);
+    recordSpend(1.0, userId: null);
+    recordSpend(1.0, userId: 99999);
 
     $tables = (new AiUsagePage)->tables();
     $users = array_column($tables['usage_by_user'], 'label');
@@ -264,4 +280,154 @@ it('shows names, not raw ids, on the usage page tables', function (): void {
         ->and($sites)->toContain('Harbour Café', __('capell-ai-spend-caps::package.usage_label_no_site'))
         ->and($users)->not->toContain((string) $user->getKey())
         ->and($sites)->not->toContain((string) $site->getKey(), 'none');
+});
+
+it('enforces the hard stop before sending a managed website draft request', function (float $spent, ?int $userId, ?string $reason): void {
+    $settings = spendCapSettings();
+    app()->instance(SpendCapSettings::class, $settings);
+    recordSpend($spent);
+    $this->actingAs(new ProviderUser(['id' => 1]));
+
+    $designSpec = json_decode(
+        file_get_contents(dirname(__DIR__, 3) . '/theme-foundation/tests/Fixtures/design-spec/v1-canonical.json') ?: throw new RuntimeException('Missing DesignSpec fixture.'),
+        true,
+        64,
+        JSON_THROW_ON_ERROR,
+    );
+
+    $output = [
+        'schemaVersion' => 1,
+        'siteSpec' => [
+            'site' => ['name' => 'Harbour Books'],
+            'theme' => ['key' => 'default'],
+            'pages' => [[
+                'name' => 'Home',
+                'slug' => 'home',
+                'title' => 'Home',
+                'pageType' => 'page',
+                'sections' => [['type' => 'content', 'content' => '<p>Welcome.</p>']],
+            ]],
+            'initialVisibility' => 'private',
+        ],
+        'designSpec' => $designSpec,
+        'mediaRequests' => [],
+    ];
+
+    app()->instance('prism', new \Prism\Prism\Prism);
+    $fake = Prism::fake([
+        new Response(collect(), json_encode($output, JSON_THROW_ON_ERROR), FinishReason::Stop, [], [], new Usage(11, 7), new Meta('managed-run', 'managed-model'), collect()),
+    ]);
+    $provider = new PrismProvider(['max_retries' => 1]);
+    $request = new BuildManagedWebsiteGenerationRequestAction($provider)->handle(
+        'operation-1',
+        'stage-1',
+        4,
+        ['business_name' => 'Harbour Books'],
+        ['default'],
+        ['page'],
+        ['content'],
+        'managed-model',
+        500,
+        userId: $userId,
+    );
+    $authorization = new ProviderCallAuthorizationData(
+        'reservation-opaque',
+        $request->operationIdentity,
+        $request->stageIdentity,
+        $request->fencingToken,
+        'provider-call-1',
+        $request->requestDigest,
+        $request->validatedOutputIdentity,
+        $request->validatorPolicyIdentity,
+        $request->validatorPolicyDigest,
+        new ProviderCallAllowanceData(1, 5000, 500),
+        now()->addMinutes(5)->toDateTimeImmutable(),
+    );
+    $action = new GenerateManagedWebsiteDraftAction($provider);
+
+    if ($reason !== null) {
+        expect(fn (): ManagedWebsiteGenerationResultData => $action->handle($request, $authorization))
+            ->toThrow(AIOrchestratorPolicyGuardrailException::class, __('capell-ai-spend-caps::package.' . $reason));
+        $fake->assertCallCount(0);
+        $settings->monthly_budget = 20.0;
+        $settings->per_user_daily_limit = 20.0;
+    }
+
+    $draft = $action->handle($request, $authorization);
+
+    expect($draft->appPayload->providerOutput)->toContain('Harbour Books');
+    $fake->assertCallCount(1);
+
+    $settings->monthly_budget = 1.0;
+    $replayed = $action->handle($request, $authorization);
+
+    expect($replayed->execution->replayed)->toBeTrue()
+        ->and($replayed->appPayload->providerOutput)->toBe($draft->appPayload->providerOutput);
+    $fake->assertCallCount(1);
+})->with([
+    'over monthly budget' => [11.0, null, 'denied_monthly_budget'],
+    'under monthly budget without a user ID' => [3.0, null, null],
+    'over daily limit with an explicit actor' => [3.0, 1, 'denied_daily_limit'],
+]);
+
+it('refuses ordinary chat before sending when a spend cap is reached', function (float $spend, bool $signedIn, bool $circuitOpen, string $reason): void {
+    app()->instance(SpendCapSettings::class, spendCapSettings());
+    recordSpend($spend);
+    if ($signedIn) {
+        $this->actingAs(new ProviderUser(['id' => 1]));
+    }
+
+    app()->instance('prism', new \Prism\Prism\Prism);
+    $fake = Prism::fake();
+    $provider = new PrismProvider(['max_retries' => 1]);
+    if ($circuitOpen) {
+        Cache::put($provider->circuitBreakerKey(), ['failures' => 5]);
+    }
+
+    try {
+        expect(fn (): AiResponse => $provider->chat(['messages' => [['role' => 'user', 'content' => 'Suggest a title']]]))
+            ->toThrow(AIOrchestratorPolicyGuardrailException::class, __('capell-ai-spend-caps::package.' . $reason));
+    } finally {
+        $fake->assertCallCount(0);
+    }
+})->with([
+    'signed-in editor over daily limit' => [3.0, true, false, 'denied_daily_limit'],
+    'monthly budget reached' => [11.0, false, false, 'denied_monthly_budget'],
+    'monthly budget reached with the circuit open' => [11.0, false, true, 'denied_monthly_budget'],
+]);
+
+it('returns cached chat output after the budget is reached', function (): void {
+    app()->instance(SpendCapSettings::class, spendCapSettings());
+    app()->instance('prism', new \Prism\Prism\Prism);
+
+    $fake = Prism::fake([
+        new Response(collect(), 'Harbour Books', FinishReason::Stop, [], [], new Usage(11, 7), new Meta('chat-run', 'gpt-4o'), collect()),
+    ]);
+    $provider = new PrismProvider(['max_retries' => 1], new AIGenerationCache('array', 120));
+    $params = ['messages' => [['role' => 'user', 'content' => 'Suggest a title']]];
+    $provider->chat($params);
+
+    recordSpend(11.0);
+    $cached = $provider->chat($params);
+
+    expect($cached->content)->toBe('Harbour Books')
+        ->and($cached->metadata['cache_hit'])->toBeTrue();
+    $fake->assertCallCount(1);
+});
+
+it('refuses SEO image generation before sending when the monthly budget is reached', function (): void {
+    app()->instance(SpendCapSettings::class, spendCapSettings());
+    recordSpend(11.0);
+
+    app()->instance('prism', new \Prism\Prism\Prism);
+    $fake = Prism::fake([
+        new ImageResponse([new GeneratedImage(url: 'https://example.test/cover.png')], new Usage(0, 0), new Meta('image-run', 'dall-e-3')),
+    ]);
+
+    try {
+        expect(fn (): string => GenerateAiImageAction::run(new AiImageData('A book cover')))
+            ->toThrow(AIOrchestratorPolicyGuardrailException::class, __('capell-ai-spend-caps::package.denied_monthly_budget'));
+    } finally {
+        $fake->assertCallCount(0);
+    }
 });

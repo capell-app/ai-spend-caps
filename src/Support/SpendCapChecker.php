@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\AiSpendCaps\Support;
 
+use Capell\AIOrchestrator\Data\Ai\ProviderCallDenialData;
 use Capell\AiSpendCaps\Actions\BuildSpendReportAction;
 use Capell\AiSpendCaps\Actions\SendSpendWarningAction;
 use Capell\AiSpendCaps\Settings\SpendCapSettings;
@@ -20,6 +21,11 @@ final class SpendCapChecker
      */
     public function denial(int|string|null $userId): ?string
     {
+        return $this->providerCallDenial($userId)?->message();
+    }
+
+    public function providerCallDenial(int|string|null $userId): ?ProviderCallDenialData
+    {
         $settings = resolve(SpendCapSettings::class);
         $now = CarbonImmutable::now();
         $month = BuildSpendReportAction::run($now->startOfMonth(), $now->startOfMonth()->addMonth())->total;
@@ -31,14 +37,14 @@ final class SpendCapChecker
         }
 
         if ($settings->monthly_budget > 0 && $month >= $settings->monthly_budget) {
-            return (string) __('capell-ai-spend-caps::package.denied_monthly_budget');
+            return new ProviderCallDenialData('capell-ai-spend-caps::package.denied_monthly_budget');
         }
 
         if ($settings->per_user_daily_limit > 0 && $userId !== null) {
             $day = BuildSpendReportAction::run($now->startOfDay(), $now->startOfDay()->addDay(), $userId)->total;
 
             if ($day >= $settings->per_user_daily_limit) {
-                return (string) __('capell-ai-spend-caps::package.denied_daily_limit');
+                return new ProviderCallDenialData('capell-ai-spend-caps::package.denied_daily_limit');
             }
         }
 

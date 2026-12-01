@@ -36,7 +36,7 @@ class SpendCapSettingsSchema implements HasSchema
             TextInput::make('warning_percent')
                 ->label(__('capell-ai-spend-caps::package.settings_warning_percent'))
                 ->helperText(__('capell-ai-spend-caps::package.settings_warning_percent_info'))
-                ->numeric()
+                ->integer()
                 ->default(0)
                 ->required()
                 ->minValue(0)

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Capell\AiSpendCaps\Providers;
 
+use Capell\Admin\Data\Extensions\ExtensionManagementSurfaceData;
+use Capell\Admin\Facades\CapellAdmin;
 use Capell\AIOrchestrator\Support\AIOrchestratorPolicyGuardrailRegistry;
 use Capell\AiSpendCaps\Filament\Settings\SpendCapSettingsSchema;
 use Capell\AiSpendCaps\Guardrails\SpendCapPolicyGuardrail;
@@ -38,6 +40,12 @@ final class AiSpendCapsServiceProvider extends AbstractPackageServiceProvider
     {
         $this->surface()->settingsSchema('ai-spend-caps', SpendCapSettingsSchema::class);
         $this->surface()->settingsClass('ai-spend-caps', SpendCapSettings::class);
+        CapellAdmin::registerExtensionManagementSurface(ExtensionManagementSurfaceData::settings(
+            packageName: self::$packageName,
+            label: 'capell-ai-spend-caps::package.settings_surface',
+            settingsGroup: 'ai-spend-caps',
+            icon: 'heroicon-o-banknotes',
+        ));
 
         $this->callAfterResolving(
             AIOrchestratorPolicyGuardrailRegistry::class,

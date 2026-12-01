@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Capell\AiSpendCaps\Settings;
 
+use Capell\AiSpendCaps\Filament\Settings\SpendCapSettingsSchema;
 use Capell\Core\Contracts\SettingsContract;
 use Override;
 use Spatie\LaravelSettings\Settings;
@@ -28,5 +29,10 @@ class SpendCapSettings extends Settings implements SettingsContract
     public static function group(): string
     {
         return 'ai-spend-caps';
+    }
+
+    public static function schema(): string
+    {
+        return SpendCapSettingsSchema::class;
     }
 }

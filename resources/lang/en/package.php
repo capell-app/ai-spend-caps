@@ -8,6 +8,7 @@ return [
     'warning_subject' => 'AI spending has reached :percent% of the monthly budget',
     'warning_body' => 'Estimated AI spending this month is :spend :currency of the :budget :currency budget (the :percent% warning level).',
     'warning_next_step' => 'Open AI Usage in the admin to see what is using the budget, or change the limits in the AI Spend Caps settings.',
+    'settings_surface' => 'AI spending limits',
     'settings_monthly_budget' => 'Monthly budget',
     'settings_monthly_budget_info' => 'The most that may be spent on AI in a calendar month, in the configured currency. Use 0 for no limit. Spend is estimated from tokens and the price list in the package config.',
     'settings_per_user_daily_limit' => 'Daily limit per person',
