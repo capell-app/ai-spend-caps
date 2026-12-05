@@ -5,7 +5,7 @@
     "displayName": "AI Spend Caps",
     "kind": "package",
     "capellApiVersion": "^1.0",
-    "version": "1.x-dev",
+    "version": "1.0.0",
     "launchStatus": "preview",
     "description": "A monthly AI budget and a daily limit for each person, with a warning email and an AI usage page.",
     "product": {
@@ -136,6 +136,24 @@
         "description": "For sites that use AI features and want to control what they cost. Set one monthly budget covering every site and a daily limit for each person, and requests stop once either is used up. At the share of the budget you choose, the person you name gets one email for that month. An AI usage page in the admin splits spending by task, person and site, using estimates from a price list your developer keeps up to date, so the figures will not match an invoice exactly. You can turn the hard stop off and keep only the warning and the page. It needs AI Orchestrator.",
         "problem": "I want my team to use AI features without someone running up a cost I only see afterwards.",
         "outcome": "Requests stop at your budget or daily limit, the person you name gets a budget warning email, and a usage page shows where the money went.",
+        "faq": [
+            {
+                "question": "What does AI Spend Caps limit?",
+                "answer": "One monthly AI budget across all sites and the same daily limit for each person. The daily limit applies when a request carries a user ID; requests without one are checked against the monthly budget only. Spend is estimated from recorded AI usage and configured model prices, so it will not match your provider's invoice exactly."
+            },
+            {
+                "question": "What happens when a cap is reached?",
+                "answer": "With the hard stop on, requests are refused once the monthly budget or that person's daily limit is reached. Turn it off to keep warnings and usage reports without blocking requests."
+            },
+            {
+                "question": "How do I set or change the caps?",
+                "answer": "Open AI Spend Caps settings from the admin's Extensions screen. Set the monthly budget and daily limit per person, choose whether to stop requests, then save. Set a limit to zero to leave it uncapped."
+            },
+            {
+                "question": "When is the budget warning email sent?",
+                "answer": "Set a monthly budget, a warning percentage greater than zero and a warning email address. When a spend check finds that estimated monthly spending has reached that percentage, the configured address receives one warning for that calendar month. Warnings still work with the hard stop off. If sending fails, the warning can be retried on a later spend check."
+            }
+        ],
         "screenshots": [
             {
                 "path": "docs/screenshots/ai-spend-caps-usage.png",
