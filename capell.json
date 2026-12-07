@@ -36,6 +36,7 @@
     "contributes": [
         {
             "type": "admin-page",
+            "label": "AI usage",
             "class": "Capell\\AiSpendCaps\\Manifest\\AiSpendCapsAdminPageContribution",
             "pageClass": "Capell\\AiSpendCaps\\Filament\\Pages\\AiUsagePage",
             "labelKey": "capell-ai-spend-caps::package.usage_title"
@@ -55,6 +56,9 @@
                 "providerBucket": "runtime"
             }
         ]
+    },
+    "uninstall": {
+        "dataBehaviour": "keeps"
     },
     "database": {
         "migrations": true,

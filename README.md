@@ -10,7 +10,7 @@ An AI usage page in the admin shows where the money went, split by AI task, by p
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/ai-spend-caps).
 - **Licence:** Published under MIT in `composer.json`.
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.87`.
 - **Install:** `composer require capell-app/ai-spend-caps:@beta`.
 
 ## Quick Start
@@ -29,7 +29,7 @@ The package registers one policy guardrail with AI Orchestrator, so every capabi
 
 ## Limits And Pitfalls
 
-- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.75`.
+- Install the required Capell packages at the versions in `composer.json`: `capell-app/admin ^1.0.78`, `capell-app/ai-orchestrator ^1.0`, `capell-app/core ^1.0.87`.
 - Run migrations before opening package resources or public routes.
 
 ## Screens And Workflow
