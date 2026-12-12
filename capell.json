@@ -146,6 +146,10 @@
                 "answer": "One monthly AI budget across all sites and the same daily limit for each person. The daily limit applies when a request carries a user ID; requests without one are checked against the monthly budget only. Spend is estimated from recorded AI usage and configured model prices, so it will not match your provider's invoice exactly."
             },
             {
+                "question": "Which AI features does it cover?",
+                "answer": "Every request a Capell package sends to your AI provider: text from AI Orchestrator and the features built on it, and images from SEO Suite. Each request is checked before it is sent, and Capell's own tests fail if a package calls a provider without that check. The price list covers text only, so image requests are checked against the limits but add nothing to the estimated spend."
+            },
+            {
                 "question": "What happens when a cap is reached?",
                 "answer": "With the hard stop on, requests are refused once the monthly budget or that person's daily limit is reached. Turn it off to keep warnings and usage reports without blocking requests."
             },

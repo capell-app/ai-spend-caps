@@ -18,6 +18,7 @@ Monthly budget and daily limit per person are in US dollars; a value of zero mea
 
 ## Good to know
 
-- Costs are estimates. They come from the tokens each request used and the price list in the package configuration, so they can differ from your provider's invoice.
+- Every request a Capell package sends to your AI provider is checked: text from AI Orchestrator and the features built on it, and images from SEO Suite.
+- Costs are estimates. They come from the tokens each request used and the price list in the package configuration, so they can differ from your provider's invoice. Images are checked against the limits but are not priced, so they add nothing to the estimate.
 - A refused request leaves content unchanged and tells the person which limit applied.
 <!-- prettier-ignore-end -->

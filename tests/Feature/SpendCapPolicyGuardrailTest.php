@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Capell\AiCreator\Actions\BuildManagedWebsiteGenerationRequestAction;
 use Capell\AiCreator\Actions\GenerateManagedWebsiteDraftAction;
+use Capell\AiCreator\Data\ManagedWebsiteGenerationRequestData;
 use Capell\AiCreator\Data\ManagedWebsiteGenerationResultData;
 use Capell\AIOrchestrator\Actions\RunAIOrchestratorCapabilityAction;
 use Capell\AIOrchestrator\Data\Ai\ProviderCallAllowanceData;
@@ -30,6 +31,8 @@ use Capell\Core\Models\Site;
 use Capell\SeoSuite\Actions\GenerateAiImageAction;
 use Capell\SeoSuite\DataObjects\AiImageData;
 use Capell\Tests\Fixtures\Models\User;
+use Capell\TranslationManager\Bridges\AIOrchestrator\PrismTranslationAITranslator;
+use Capell\TranslationManager\Data\TranslationEntryData;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\GenericUser as ProviderUser;
 use Illuminate\Support\Facades\Cache;
@@ -38,6 +41,7 @@ use Illuminate\Support\Facades\Notification;
 use Prism\Prism\Enums\FinishReason;
 use Prism\Prism\Facades\Prism;
 use Prism\Prism\Images\Response as ImageResponse;
+use Prism\Prism\Testing\PrismFake;
 use Prism\Prism\Text\Response;
 use Prism\Prism\ValueObjects\GeneratedImage;
 use Prism\Prism\ValueObjects\Meta;
@@ -92,6 +96,72 @@ function spendCapRun(?int $userId = 1): array
         new AIOrchestratorRunData('ai-authoring', 'suggest-title', '', [], $userId === null ? null : new ProviderUser(['id' => $userId])),
         new AIOrchestratorCapabilityData('suggest-title', 'Suggest title', 'x', stdClass::class, AIOrchestratorApprovalLevel::Draft),
     ];
+}
+
+/**
+ * A prepared and authorised managed website draft against a faked provider.
+ *
+ * @return array{GenerateManagedWebsiteDraftAction, ManagedWebsiteGenerationRequestData, ProviderCallAuthorizationData, PrismFake}
+ */
+function managedWebsiteDraft(?int $userId, ?Usage $usage = null, ?string $responseText = null): array
+{
+    $designSpec = json_decode(
+        file_get_contents(dirname(__DIR__, 3) . '/theme-foundation/tests/Fixtures/design-spec/v1-canonical.json') ?: throw new RuntimeException('Missing DesignSpec fixture.'),
+        true,
+        64,
+        JSON_THROW_ON_ERROR,
+    );
+
+    $output = [
+        'schemaVersion' => 1,
+        'siteSpec' => [
+            'site' => ['name' => 'Harbour Books'],
+            'theme' => ['key' => 'default'],
+            'pages' => [[
+                'name' => 'Home',
+                'slug' => 'home',
+                'title' => 'Home',
+                'pageType' => 'page',
+                'sections' => [['type' => 'content', 'content' => '<p>Welcome.</p>']],
+            ]],
+            'initialVisibility' => 'private',
+        ],
+        'designSpec' => $designSpec,
+        'mediaRequests' => [],
+    ];
+
+    app()->instance('prism', new \Prism\Prism\Prism);
+    $fake = Prism::fake([
+        new Response(collect(), $responseText ?? json_encode($output, JSON_THROW_ON_ERROR), FinishReason::Stop, [], [], $usage ?? new Usage(11, 7), new Meta('managed-run', 'managed-model'), collect()),
+    ]);
+    $provider = new PrismProvider(['max_retries' => 1]);
+    $request = new BuildManagedWebsiteGenerationRequestAction($provider)->handle(
+        'operation-1',
+        'stage-1',
+        4,
+        ['business_name' => 'Harbour Books'],
+        ['default'],
+        ['page'],
+        ['content'],
+        'managed-model',
+        500,
+        userId: $userId,
+    );
+    $authorization = new ProviderCallAuthorizationData(
+        'reservation-opaque',
+        $request->operationIdentity,
+        $request->stageIdentity,
+        $request->fencingToken,
+        'provider-call-1',
+        $request->requestDigest,
+        $request->validatedOutputIdentity,
+        $request->validatorPolicyIdentity,
+        $request->validatorPolicyDigest,
+        new ProviderCallAllowanceData(1, 5000, 500),
+        now()->addMinutes(5)->toDateTimeImmutable(),
+    );
+
+    return [new GenerateManagedWebsiteDraftAction($provider), $request, $authorization, $fake];
 }
 
 beforeEach(function (): void {
@@ -279,7 +349,7 @@ it('shows names, not raw ids, on the usage page tables', function (): void {
     expect($users)->toContain('Alex Editor', __('capell-ai-spend-caps::package.usage_label_system'), __('capell-ai-spend-caps::package.usage_label_deleted_user', ['id' => 99999]))
         ->and($sites)->toContain('Harbour Café', __('capell-ai-spend-caps::package.usage_label_no_site'))
         ->and($users)->not->toContain((string) $user->getKey())
-        ->and($sites)->not->toContain((string) $site->getKey(), 'none');
+        ->and($sites)->not->toContain((string) $site->getKey())->not->toContain('none');
 });
 
 it('enforces the hard stop before sending a managed website draft request', function (float $spent, ?int $userId, ?string $reason): void {
@@ -288,62 +358,7 @@ it('enforces the hard stop before sending a managed website draft request', func
     recordSpend($spent);
     $this->actingAs(new ProviderUser(['id' => 1]));
 
-    $designSpec = json_decode(
-        file_get_contents(dirname(__DIR__, 3) . '/theme-foundation/tests/Fixtures/design-spec/v1-canonical.json') ?: throw new RuntimeException('Missing DesignSpec fixture.'),
-        true,
-        64,
-        JSON_THROW_ON_ERROR,
-    );
-
-    $output = [
-        'schemaVersion' => 1,
-        'siteSpec' => [
-            'site' => ['name' => 'Harbour Books'],
-            'theme' => ['key' => 'default'],
-            'pages' => [[
-                'name' => 'Home',
-                'slug' => 'home',
-                'title' => 'Home',
-                'pageType' => 'page',
-                'sections' => [['type' => 'content', 'content' => '<p>Welcome.</p>']],
-            ]],
-            'initialVisibility' => 'private',
-        ],
-        'designSpec' => $designSpec,
-        'mediaRequests' => [],
-    ];
-
-    app()->instance('prism', new \Prism\Prism\Prism);
-    $fake = Prism::fake([
-        new Response(collect(), json_encode($output, JSON_THROW_ON_ERROR), FinishReason::Stop, [], [], new Usage(11, 7), new Meta('managed-run', 'managed-model'), collect()),
-    ]);
-    $provider = new PrismProvider(['max_retries' => 1]);
-    $request = new BuildManagedWebsiteGenerationRequestAction($provider)->handle(
-        'operation-1',
-        'stage-1',
-        4,
-        ['business_name' => 'Harbour Books'],
-        ['default'],
-        ['page'],
-        ['content'],
-        'managed-model',
-        500,
-        userId: $userId,
-    );
-    $authorization = new ProviderCallAuthorizationData(
-        'reservation-opaque',
-        $request->operationIdentity,
-        $request->stageIdentity,
-        $request->fencingToken,
-        'provider-call-1',
-        $request->requestDigest,
-        $request->validatedOutputIdentity,
-        $request->validatorPolicyIdentity,
-        $request->validatorPolicyDigest,
-        new ProviderCallAllowanceData(1, 5000, 500),
-        now()->addMinutes(5)->toDateTimeImmutable(),
-    );
-    $action = new GenerateManagedWebsiteDraftAction($provider);
+    [$action, $request, $authorization, $fake] = managedWebsiteDraft($userId);
 
     if ($reason !== null) {
         expect(fn (): ManagedWebsiteGenerationResultData => $action->handle($request, $authorization))
@@ -368,6 +383,69 @@ it('enforces the hard stop before sending a managed website draft request', func
     'over monthly budget' => [11.0, null, 'denied_monthly_budget'],
     'under monthly budget without a user ID' => [3.0, null, null],
     'over daily limit with an explicit actor' => [3.0, 1, 'denied_daily_limit'],
+]);
+
+it('counts the tokens a managed website draft used towards the caps', function (?string $responseText): void {
+    $settings = spendCapSettings(['monthly_budget' => 1.0, 'per_user_daily_limit' => 0.02, 'hard_stop' => true]);
+    app()->instance(SpendCapSettings::class, $settings);
+    // 4,000 input and 400 output tokens at the default 5/15 per million cost 0.026.
+    [$action, $request, $authorization] = managedWebsiteDraft(1, new Usage(4000, 400), $responseText);
+    $generate = function () use ($action, $request, $authorization): void {
+        try {
+            $action->handle($request, $authorization);
+        } catch (InvalidArgumentException) {
+            // Output the validator rejects has still been paid for.
+        }
+    };
+
+    expect((new SpendCapChecker)->denial(1))->toBeNull();
+
+    $generate();
+    // A replayed call spends nothing, so it must not be counted again.
+    $generate();
+
+    $now = CarbonImmutable::now();
+    $report = BuildSpendReportAction::run($now->startOfDay(), $now->endOfDay(), 1);
+
+    expect($report->total)->toEqualWithDelta(0.026, 0.000001)
+        ->and((new SpendCapChecker)->denial(1))->toBe(__('capell-ai-spend-caps::package.denied_daily_limit'))
+        ->and(AIGenerationHistory::query()->sole()->input)->toBeNull()
+        ->and(AIGenerationHistory::query()->sole()->output)->toBeNull();
+})->with([
+    'a validated draft' => [null],
+    'output the validator rejects' => ['not json'],
+]);
+
+it('counts an AI translation towards the caps once', function (string $responseText): void {
+    app()->instance(SpendCapSettings::class, spendCapSettings(['per_user_daily_limit' => 0.01]));
+    $this->actingAs(new ProviderUser(['id' => 1]));
+    app()->instance('prism', new \Prism\Prism\Prism);
+    // 4,000 input and 400 output tokens at the listed gpt-4o price of 2.50/10 per million cost 0.014.
+    Prism::fake([new Response(collect(), $responseText, FinishReason::Stop, [], [], new Usage(4000, 400), new Meta('translation-run', 'translation-model'), collect())]);
+    $translator = new PrismTranslationAITranslator(new PrismProvider(['max_retries' => 1], new AIGenerationCache('array', 120)));
+    $translate = function () use ($translator): void {
+        try {
+            $translator->translateSelected('en', 'fr', [new TranslationEntryData('greeting', 'Hello', null, 'missing', true)]);
+        } catch (UnexpectedValueException) {
+            // A reply that cannot be read has still been paid for.
+        }
+    };
+
+    $translate();
+
+    $now = CarbonImmutable::now();
+
+    expect(BuildSpendReportAction::run($now->startOfDay(), $now->endOfDay(), 1)->total)->toEqualWithDelta(0.014, 0.000001)
+        ->and((new SpendCapChecker)->denial(1))->toBe(__('capell-ai-spend-caps::package.denied_daily_limit'));
+
+    // The same translation again is answered from the cache, which spends nothing.
+    app()->instance(SpendCapSettings::class, spendCapSettings(['hard_stop' => false]));
+    $translate();
+
+    expect(AIGenerationHistory::query()->count())->toBe(1);
+})->with([
+    'a usable reply' => ['{"translations":{"greeting":"Bonjour"}}'],
+    'an unreadable reply' => ['not json'],
 ]);
 
 it('refuses ordinary chat before sending when a spend cap is reached', function (float $spend, bool $signedIn, bool $circuitOpen, string $reason): void {
